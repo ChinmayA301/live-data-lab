@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   pages: write
+  actions: read
   id-token: write
 concurrency:
   group: snapshot-pages
@@ -42,5 +43,28 @@ jobs:
         with:
           path: live-data/public
           retention-days: 1
+      # The artifact list API is eventually consistent: deploy-pages sometimes
+      # looks up the artifact a fraction of a second after upload and finds
+      # nothing ("No artifacts named github-pages"). Wait until it is visible.
+      - name: Wait for Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq '.total_count' || echo 0)
+            if [ "${n:-0}" -gt 0 ]; then echo "artifact visible after $i check(s)"; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::github-pages artifact still not listed after 60s; deploying anyway"
       - uses: actions/deploy-pages@v4
+        id: deploy_first
+        continue-on-error: true
+      - name: Retry deploy after transient failure
+        if: steps.deploy_first.outcome == 'failure'
+        run: sleep 20
+      - uses: actions/deploy-pages@v4
+        id: deploy_retry
+        if: steps.deploy_first.outcome == 'failure'
+      - name: Record page URL
         id: deployment
+        run: echo "page_url=${{ steps.deploy_first.outputs.page_url || steps.deploy_retry.outputs.page_url }}" >> "$GITHUB_OUTPUT"
