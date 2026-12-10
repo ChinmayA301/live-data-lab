@@ -37,8 +37,9 @@ jobs:
         working-directory: live-data
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
-          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
-          PREVIOUS_ORIGIN: ${{ steps.pages.outputs.base_url }}
+          # Project Pages metadata can report HTTP even when the parent site enforces HTTPS.
+          SITE_ORIGIN: https://chinmayarora.com
+          PREVIOUS_ORIGIN: ${{ format('https://chinmayarora.com{0}', steps.pages.outputs.base_path) }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: live-data/public
