@@ -21,7 +21,7 @@ export async function boundedFetch(url: string, limit = RAW_LIMIT, retry = false
   throw new Error('Upstream attempts exhausted');
 }
 async function fetchAttempt(url: string, limit: number, timeout: number): Promise<Uint8Array> {
-  const response = await fetch(url, { headers: { 'User-Agent': 'ChinmayLiveDataLab/1.0 (+https://app.chinmayarora.com/)' }, signal: AbortSignal.timeout(timeout) });
+  const response = await fetch(url, { headers: { 'User-Agent': 'ChinmayLiveDataLab/1.0 (+https://chinmayarora.com/)' }, signal: AbortSignal.timeout(timeout) });
   if (!response.ok) {
     await response.body?.cancel();
     const message = `Upstream HTTP ${response.status}: ${new URL(url).hostname}`;
